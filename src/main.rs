@@ -1,0 +1,17 @@
+use bevy::{prelude::*, window::PresentMode};
+
+fn main() {
+    App::new()
+        .add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "AimsAim".into(),
+                // VSync adds a frame or more of input latency.
+                present_mode: PresentMode::AutoNoVsync,
+                resolution: (1600, 900).into(),
+                ..default()
+            }),
+            ..default()
+        }))
+        .insert_resource(ClearColor(Color::srgb_u8(0x11, 0x15, 0x1C)))
+        .run();
+}
