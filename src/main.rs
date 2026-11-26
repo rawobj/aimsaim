@@ -1,3 +1,5 @@
+mod state;
+
 use bevy::{prelude::*, window::PresentMode};
 
 fn main() {
@@ -13,5 +15,6 @@ fn main() {
             ..default()
         }))
         .insert_resource(ClearColor(Color::srgb_u8(0x11, 0x15, 0x1C)))
+        .add_plugins(state::StatePlugin)
         .run();
 }
