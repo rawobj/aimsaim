@@ -1,4 +1,5 @@
 mod camera;
+mod crosshair;
 mod state;
 
 use bevy::{prelude::*, window::PresentMode};

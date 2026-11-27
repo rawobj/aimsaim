@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 bevy = { version = "0.20.1", features = ["wav", "bevy_ui_widgets", "system_clipboard"] }
+thiserror = "2"
 
 [profile.dev]
 opt-level = 1
