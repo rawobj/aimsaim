@@ -1,3 +1,4 @@
+mod camera;
 mod state;
 
 use bevy::{prelude::*, window::PresentMode};
