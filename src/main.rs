@@ -23,6 +23,7 @@ fn main() {
             state::StatePlugin,
             settings::SettingsPlugin,
             camera::CameraPlugin,
+            crosshair::CrosshairPlugin,
         ))
         .add_systems(Update, toggle_fullscreen)
         .run();
