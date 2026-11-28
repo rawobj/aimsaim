@@ -22,6 +22,7 @@ fn main() {
         .add_plugins((
             state::StatePlugin,
             settings::SettingsPlugin,
+            camera::CameraPlugin,
         ))
         .add_systems(Update, toggle_fullscreen)
         .run();
