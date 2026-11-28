@@ -1,6 +1,8 @@
 mod camera;
 mod crosshair;
+mod settings;
 mod state;
+mod storage;
 
 use bevy::{prelude::*, window::PresentMode};
 
@@ -17,6 +19,16 @@ fn main() {
             ..default()
         }))
         .insert_resource(ClearColor(Color::srgb_u8(0x11, 0x15, 0x1C)))
-        .add_plugins(state::StatePlugin)
+        .add_plugins((
+            state::StatePlugin,
+            settings::SettingsPlugin,
+        ))
+        .add_systems(Update, toggle_fullscreen)
         .run();
+}
+
+fn toggle_fullscreen(keys: Res<ButtonInput<KeyCode>>, mut settings: ResMut<settings::Settings>) {
+    if keys.just_pressed(KeyCode::F11) {
+        settings.fullscreen = !settings.fullscreen;
+    }
 }
