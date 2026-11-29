@@ -1,0 +1,23 @@
+#![enable(unwrap_variant_newtypes)]
+(
+    name: "Counter-Strafe Duel",
+    category: "MOVEMENT",
+    description: "Strafe with A/D. A bot appears while you run: counter-strafe, then tap. Shots above 1.62 m/s bloom.",
+    duration_s: 60.0,
+    expected_kills: 42.0,
+    reaction_ref_ms: 260.0,
+    kind: CounterStrafe(
+        max_speed: 5.4,
+        accel: 45.0,
+        friction: 40.0,
+        deadzone_speed: 1.62,
+        bloom_deg: 4.5,
+        lane_half_width: 3.0,
+        bot_z: -14.0,
+        bot_x_range: (-4.0, 4.0),
+        move_before_s: 0.25,
+        bot_window_s: 1.5,
+        gap_s: (0.3, 1.0),
+        hp: 150.0,
+    ),
+)

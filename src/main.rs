@@ -19,12 +19,15 @@ fn main() {
             }),
             ..default()
         }))
+        // Simulation (bots, strafing, recoil) ticks like a 128-tick server.
+        .insert_resource(Time::<Fixed>::from_hz(128.0))
         .insert_resource(ClearColor(Color::srgb_u8(0x11, 0x15, 0x1C)))
         .add_plugins((
             state::StatePlugin,
             settings::SettingsPlugin,
             camera::CameraPlugin,
             crosshair::CrosshairPlugin,
+            drill::DrillPlugin,
         ))
         .add_systems(Update, toggle_fullscreen)
         .run();

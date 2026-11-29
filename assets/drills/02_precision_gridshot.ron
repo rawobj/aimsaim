@@ -1,0 +1,17 @@
+#![enable(unwrap_variant_newtypes)]
+(
+    name: "Precision Gridshot",
+    category: "PRECISION",
+    description: "Gridshot with pinpoint targets, a touch bigger than a long-range head. Stop dead before every click.",
+    duration_s: 60.0,
+    expected_kills: 160.0,
+    reaction_ref_ms: 450.0,
+    kind: Gridshot(
+        count: 6,
+        radius: 0.04,
+        z: -12.0,
+        x_range: (-4.0, 4.0),
+        y_range: (1.55, 1.80),
+        min_gap: 0.6,
+    ),
+)

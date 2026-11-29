@@ -1,0 +1,193 @@
+//! Drill definitions, loaded from `assets/drills/*.ron`.
+
+use std::path::Path;
+
+use serde::Deserialize;
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct DrillDef {
+    pub name: String,
+    /// Short tag shown on the drill card (FLICK, PRECISION, ...).
+    #[serde(default)]
+    pub category: String,
+    pub description: String,
+    pub duration_s: f32,
+    /// Kills that map to the top of the rating scale at perfect accuracy.
+    pub expected_kills: f32,
+    /// Average time-to-kill that earns no speed bonus or penalty.
+    #[serde(default = "default_reaction_ref")]
+    pub reaction_ref_ms: f32,
+    /// Full-auto rifle with recoil; `None` means one tap per click.
+    #[serde(default)]
+    pub weapon: Option<Weapon>,
+    #[serde(default = "default_damage")]
+    pub damage: Damage,
+    /// Random bullet spread (first-shot error that grows while recoil is not
+    /// reset). Off keeps the first bullets laser-accurate.
+    #[serde(default)]
+    pub spread: bool,
+    /// Front face of the back wall; `None` uses the standard room.
+    #[serde(default)]
+    pub back_wall_z: Option<f32>,
+    pub kind: DrillKind,
+}
+
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct Damage {
+    pub head: f32,
+    pub body: f32,
+}
+
+fn default_reaction_ref() -> f32 {
+    450.0
+}
+
+fn default_damage() -> Damage {
+    Damage { head: 160.0, body: 40.0 }
+}
+
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Weapon {
+    Vandal,
+    Phantom,
+}
+
+impl Weapon {
+    pub fn rounds_per_second(self) -> f32 {
+        match self {
+            Weapon::Vandal => 9.75,
+            Weapon::Phantom => 11.0,
+        }
+    }
+
+    /// Time for full recoil error to decay after releasing fire.
+    pub fn recoil_reset_s(self) -> f32 {
+        match self {
+            Weapon::Vandal => 0.375,
+            Weapon::Phantom => 0.350,
+        }
+    }
+
+    /// Zoom while aiming down sights.
+    pub fn ads_zoom(self) -> f32 {
+        match self {
+            Weapon::Vandal => 1.25,
+            Weapon::Phantom => 1.15,
+        }
+    }
+
+    /// Random error cone (radius, degrees) of a fully reset first bullet.
+    /// Commonly cited Valorant values; approximate.
+    pub fn first_shot_spread_deg(self, ads: bool) -> f32 {
+        match (self, ads) {
+            (Weapon::Vandal, false) => 0.25,
+            (Weapon::Vandal, true) => 0.157,
+            (Weapon::Phantom, false) => 0.20,
+            (Weapon::Phantom, true) => 0.11,
+        }
+    }
+
+    /// Error cone for a bullet fired at spray position `index`: the first-shot
+    /// cone, widening while recoil has not reset (our approximation).
+    pub fn spread_deg(self, index: f32, ads: bool) -> f32 {
+        let growth = if ads { 0.28 } else { 0.4 };
+        self.first_shot_spread_deg(ads) + growth * index.clamp(0.0, 6.0)
+    }
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub enum DrillKind {
+    Gridshot(GridshotDef),
+    CounterStrafe(StrafeDef),
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct GridshotDef {
+    pub count: usize,
+    pub radius: f32,
+    pub z: f32,
+    pub x_range: (f32, f32),
+    pub y_range: (f32, f32),
+    pub min_gap: f32,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct StrafeDef {
+    pub max_speed: f32,
+    pub accel: f32,
+    /// Extra deceleration with no input; counter-strafing adds `accel` on top.
+    pub friction: f32,
+    pub deadzone_speed: f32,
+    pub bloom_deg: f32,
+    pub lane_half_width: f32,
+    pub bot_z: f32,
+    pub bot_x_range: (f32, f32),
+    /// The bot only appears after the player has run this long near full speed.
+    pub move_before_s: f32,
+    pub bot_window_s: f32,
+    pub gap_s: (f32, f32),
+    pub hp: f32,
+}
+
+/// Every `*.ron` in `dir`, sorted by file name. Broken files are reported, not fatal.
+pub fn load_all(dir: &Path) -> (Vec<DrillDef>, Vec<String>) {
+    let mut drills = Vec::new();
+    let mut errors = Vec::new();
+    let mut paths: Vec<_> = match std::fs::read_dir(dir) {
+        Ok(rd) => rd.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|e| e == "ron")).collect(),
+        Err(e) => {
+            errors.push(format!("{}: {e}", dir.display()));
+            return (drills, errors);
+        }
+    };
+    paths.sort();
+    for path in paths {
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| ron::from_str::<DrillDef>(&t).map_err(|e| e.to_string())) {
+            Ok(d) => drills.push(d),
+            Err(e) => errors.push(format!("{name}: {e}")),
+        }
+    }
+    (drills, errors)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shipped_drills_parse() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
+        let (drills, errors) = load_all(&dir);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(drills.len(), 3);
+        assert!(matches!(drills[0].kind, DrillKind::Gridshot(_)));
+    }
+
+    #[test]
+    fn shipped_targets_are_inside_the_room() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
+        for d in load_all(&dir).0 {
+            let z = match &d.kind {
+                DrillKind::Gridshot(g) => g.z - g.radius,
+                DrillKind::CounterStrafe(s) => s.bot_z - 0.3,
+            };
+            let wall = d.back_wall_z.unwrap_or(super::super::BACK_WALL_Z);
+            assert!(z > wall, "{}: targets behind the back wall", d.name);
+        }
+    }
+}
+
+#[cfg(test)]
+mod weapon_tests {
+    use super::*;
+
+    #[test]
+    fn spread_grows_until_reset_and_ads_is_tighter() {
+        let w = Weapon::Vandal;
+        assert_eq!(w.spread_deg(0.0, false), 0.25);
+        assert!(w.spread_deg(2.0, false) > w.spread_deg(1.0, false));
+        assert!(w.spread_deg(0.0, true) < w.spread_deg(0.0, false));
+        assert_eq!(w.spread_deg(50.0, false), w.spread_deg(6.0, false));
+    }
+}
