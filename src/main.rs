@@ -1,5 +1,6 @@
 mod camera;
 mod crosshair;
+mod drill;
 mod settings;
 mod state;
 mod storage;
