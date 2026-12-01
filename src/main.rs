@@ -1,6 +1,7 @@
 mod camera;
 mod crosshair;
 mod drill;
+mod scoring;
 mod settings;
 mod state;
 mod storage;
@@ -28,6 +29,7 @@ fn main() {
             camera::CameraPlugin,
             crosshair::CrosshairPlugin,
             drill::DrillPlugin,
+            scoring::ScoringPlugin,
         ))
         .add_systems(Update, toggle_fullscreen)
         .run();

@@ -164,6 +164,32 @@ mod tests {
         assert!(matches!(drills[0].kind, DrillKind::Gridshot(_)));
     }
 
+    /// Ranks stay conservative: a typical player lands in Bronze–Silver, a good
+    /// one in Gold–Platinum, and only pro-level runs reach Immortal or higher.
+    #[test]
+    fn shipped_rating_calibration() {
+        use crate::scoring::rating::{Rank, Tier, rating};
+        // (kills, accuracy, avg time-to-kill ms) for average, good, pro players.
+        // Same order as the files in assets/drills.
+        let profiles: [[(u32, f32, f32); 3]; 3] = [
+            [(90, 0.85, 667.0), (130, 0.90, 460.0), (200, 0.95, 300.0)],
+            [(55, 0.70, 1090.0), (85, 0.82, 700.0), (135, 0.92, 440.0)],
+            [(18, 0.60, 450.0), (25, 0.75, 350.0), (32, 0.90, 260.0)],
+        ];
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
+        for (d, p) in load_all(&dir).0.iter().zip(profiles) {
+            let rank = |(k, acc, ms): (u32, f32, f32)| {
+                let shots = 1000;
+                let hits = (acc * shots as f32).round() as u32;
+                Rank::from_rating(rating(k, hits, shots, ms, d.expected_kills, d.reaction_ref_ms)).tier
+            };
+            let [avg, good, pro] = p.map(rank);
+            assert!(matches!(avg, Tier::Iron | Tier::Bronze | Tier::Silver), "{}: average player got {avg:?}", d.name);
+            assert!(matches!(good, Tier::Silver | Tier::Gold | Tier::Platinum), "{}: good player got {good:?}", d.name);
+            assert!(matches!(pro, Tier::Immortal | Tier::Radiant), "{}: pro got {pro:?}", d.name);
+        }
+    }
+
     #[test]
     fn shipped_targets_are_inside_the_room() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
