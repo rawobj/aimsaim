@@ -1,0 +1,17 @@
+#![enable(unwrap_variant_newtypes)]
+(
+    name: "Step Flicks",
+    category: "FLICK",
+    description: "One head at a time, 5-15 degrees from the last one. Short, controlled flicks that stop on the head.",
+    duration_s: 60.0,
+    expected_kills: 190.0,
+    reaction_ref_ms: 400.0,
+    kind: MicroCorrection(
+        z: -15.0,
+        radius: 0.11,
+        step_deg: (5.0, 15.0),
+        x_range: (-5.0, 5.0),
+        y_range: (1.45, 1.85),
+        step_from: LastTarget,
+    ),
+)

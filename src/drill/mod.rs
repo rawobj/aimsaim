@@ -2,6 +2,7 @@ pub mod bot;
 pub mod def;
 pub mod gridshot;
 pub mod hitbox;
+pub mod micro;
 pub mod recoil;
 pub mod sim;
 pub mod strafe;
@@ -60,6 +61,7 @@ pub struct ActiveDrill(pub DrillDef);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tag {
     Gridshot,
+    Micro,
     Strafe,
 }
 
@@ -67,6 +69,7 @@ impl ActiveDrill {
     pub fn tag(&self) -> Tag {
         match self.0.kind {
             DrillKind::Gridshot(_) => Tag::Gridshot,
+            DrillKind::MicroCorrection(_) => Tag::Micro,
             DrillKind::CounterStrafe(_) => Tag::Strafe,
         }
     }
@@ -137,6 +140,7 @@ impl Plugin for DrillPlugin {
                     start_run,
                     (
                         gridshot::spawn.run_if(drill_is(Tag::Gridshot)),
+                        micro::spawn.run_if(drill_is(Tag::Micro)),
                         strafe::spawn.run_if(drill_is(Tag::Strafe)),
                     ),
                 )
@@ -166,6 +170,7 @@ impl Plugin for DrillPlugin {
                     apply_damage.in_set(Frame::Damage),
                     (
                         gridshot::react.run_if(drill_is(Tag::Gridshot)),
+                        micro::react.run_if(drill_is(Tag::Micro)),
                         strafe::react.run_if(drill_is(Tag::Strafe)),
                         tick_clock,
                     )
