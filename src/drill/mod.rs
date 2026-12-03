@@ -6,6 +6,7 @@ pub mod micro;
 pub mod recoil;
 pub mod sim;
 pub mod strafe;
+pub mod timed;
 
 use bevy::{asset::io::file::FileAssetReader, prelude::*, window::PrimaryWindow};
 
@@ -63,6 +64,7 @@ pub enum Tag {
     Gridshot,
     Micro,
     Strafe,
+    Timed,
 }
 
 impl ActiveDrill {
@@ -71,6 +73,7 @@ impl ActiveDrill {
             DrillKind::Gridshot(_) => Tag::Gridshot,
             DrillKind::MicroCorrection(_) => Tag::Micro,
             DrillKind::CounterStrafe(_) => Tag::Strafe,
+            DrillKind::Timed(_) => Tag::Timed,
         }
     }
 }
@@ -142,6 +145,7 @@ impl Plugin for DrillPlugin {
                         gridshot::spawn.run_if(drill_is(Tag::Gridshot)),
                         micro::spawn.run_if(drill_is(Tag::Micro)),
                         strafe::spawn.run_if(drill_is(Tag::Strafe)),
+                        timed::spawn.run_if(drill_is(Tag::Timed)),
                     ),
                 )
                     .chain(),
@@ -172,6 +176,7 @@ impl Plugin for DrillPlugin {
                         gridshot::react.run_if(drill_is(Tag::Gridshot)),
                         micro::react.run_if(drill_is(Tag::Micro)),
                         strafe::react.run_if(drill_is(Tag::Strafe)),
+                        (timed::react, timed::tick).chain().run_if(drill_is(Tag::Timed)),
                         tick_clock,
                     )
                         .in_set(Frame::React),

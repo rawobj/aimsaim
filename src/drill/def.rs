@@ -100,6 +100,7 @@ pub enum DrillKind {
     Gridshot(GridshotDef),
     MicroCorrection(MicroDef),
     CounterStrafe(StrafeDef),
+    Timed(TimedDef),
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -152,6 +153,21 @@ pub struct StrafeDef {
     pub hp: f32,
 }
 
+/// One target at a time that must be killed before its time runs out. The
+/// limit shrinks with every kill and grows back with every miss or timeout; the
+/// target shrinks as its time runs down.
+#[derive(Deserialize, Debug, Clone)]
+pub struct TimedDef {
+    pub z: f32,
+    pub radius: f32,
+    pub x_range: (f32, f32),
+    pub y_range: (f32, f32),
+    pub start_limit_s: f32,
+    pub min_limit_s: f32,
+    /// The limit is multiplied by this after each kill.
+    pub limit_decay: f32,
+}
+
 /// Every `*.ron` in `dir`, sorted by file name. Broken files are reported, not fatal.
 pub fn load_all(dir: &Path) -> (Vec<DrillDef>, Vec<String>) {
     let mut drills = Vec::new();
@@ -183,7 +199,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
         let (drills, errors) = load_all(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(drills.len(), 5);
+        assert_eq!(drills.len(), 6);
         assert!(matches!(drills[0].kind, DrillKind::Gridshot(_)));
     }
 
@@ -194,11 +210,12 @@ mod tests {
         use crate::scoring::rating::{Rank, Tier, rating};
         // (kills, accuracy, avg time-to-kill ms) for average, good, pro players.
         // Same order as the files in assets/drills.
-        let profiles: [[(u32, f32, f32); 3]; 5] = [
+        let profiles: [[(u32, f32, f32); 3]; 6] = [
             [(90, 0.85, 667.0), (130, 0.90, 460.0), (200, 0.95, 300.0)],
             [(55, 0.70, 1090.0), (85, 0.82, 700.0), (135, 0.92, 440.0)],
             [(80, 0.80, 750.0), (120, 0.88, 500.0), (180, 0.95, 333.0)],
             [(70, 0.85, 857.0), (100, 0.90, 600.0), (150, 0.95, 400.0)],
+            [(40, 0.55, 750.0), (60, 0.65, 560.0), (90, 0.85, 450.0)],
             [(18, 0.60, 450.0), (25, 0.75, 350.0), (32, 0.90, 260.0)],
         ];
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
@@ -223,6 +240,7 @@ mod tests {
                 DrillKind::Gridshot(g) => g.z - g.radius,
                 DrillKind::MicroCorrection(m) => m.z - m.radius,
                 DrillKind::CounterStrafe(s) => s.bot_z - 0.3,
+                DrillKind::Timed(t) => t.z - t.radius,
             };
             let wall = d.back_wall_z.unwrap_or(super::super::BACK_WALL_Z);
             assert!(z > wall, "{}: targets behind the back wall", d.name);
