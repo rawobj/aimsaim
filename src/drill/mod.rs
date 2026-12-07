@@ -1,4 +1,5 @@
 pub mod bot;
+pub mod burst;
 pub mod def;
 pub mod gridshot;
 pub mod hitbox;
@@ -66,6 +67,7 @@ pub enum Tag {
     Micro,
     Peek,
     Strafe,
+    Burst,
     Timed,
 }
 
@@ -76,6 +78,7 @@ impl ActiveDrill {
             DrillKind::MicroCorrection(_) => Tag::Micro,
             DrillKind::WideSwing(_) => Tag::Peek,
             DrillKind::CounterStrafe(_) => Tag::Strafe,
+            DrillKind::BurstReset(_) => Tag::Burst,
             DrillKind::Timed(_) => Tag::Timed,
         }
     }
@@ -149,6 +152,7 @@ impl Plugin for DrillPlugin {
                         micro::spawn.run_if(drill_is(Tag::Micro)),
                         peek::spawn.run_if(drill_is(Tag::Peek)),
                         strafe::spawn.run_if(drill_is(Tag::Strafe)),
+                        burst::spawn.run_if(drill_is(Tag::Burst)),
                         timed::spawn.run_if(drill_is(Tag::Timed)),
                     ),
                 )
@@ -181,6 +185,7 @@ impl Plugin for DrillPlugin {
                         micro::react.run_if(drill_is(Tag::Micro)),
                         peek::react.run_if(drill_is(Tag::Peek)),
                         strafe::react.run_if(drill_is(Tag::Strafe)),
+                        burst::react.run_if(drill_is(Tag::Burst)),
                         (timed::react, timed::tick).chain().run_if(drill_is(Tag::Timed)),
                         tick_clock,
                     )

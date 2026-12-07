@@ -1,0 +1,15 @@
+#![enable(unwrap_variant_newtypes)]
+(
+    name: "Burst Reset",
+    category: "SPRAY CONTROL",
+    description: "Hold to fire a Vandal. Shots 1-2 are accurate, then recoil climbs. Burst, let it reset, burst again.",
+    duration_s: 60.0,
+    expected_kills: 100.0,
+    reaction_ref_ms: 650.0,
+    weapon: Some(Vandal),
+    kind: BurstReset(
+        bot_z: -12.0,
+        bot_x_range: (-3.0, 3.0),
+        hp: 160.0,
+    ),
+)
