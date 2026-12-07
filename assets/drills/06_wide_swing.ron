@@ -1,0 +1,23 @@
+#![enable(unwrap_variant_newtypes)]
+(
+    name: "Wide-Swing & Jiggle",
+    category: "PEEKS",
+    description: "Bots peek a corner at run speed: short jiggles or wide swings that stop and crouch. Pre-aim the edge.",
+    duration_s: 60.0,
+    expected_kills: 46.0,
+    reaction_ref_ms: 220.0,
+    kind: WideSwing(
+        cover_z: -13.5,
+        bot_z: -14.0,
+        start_offset: 1.5,
+        run_speed: 5.4,
+        accel: 30.0,
+        jiggle_exposure: 0.35,
+        wide_exposure: 1.8,
+        jiggle_chance: 0.4,
+        crouch_delay_ms: 220.0,
+        hold_s: 0.9,
+        gap_s: (0.4, 1.4),
+        hp: 150.0,
+    ),
+)

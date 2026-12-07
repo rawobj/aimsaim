@@ -3,6 +3,7 @@ pub mod def;
 pub mod gridshot;
 pub mod hitbox;
 pub mod micro;
+pub mod peek;
 pub mod recoil;
 pub mod sim;
 pub mod strafe;
@@ -63,6 +64,7 @@ pub struct ActiveDrill(pub DrillDef);
 pub enum Tag {
     Gridshot,
     Micro,
+    Peek,
     Strafe,
     Timed,
 }
@@ -72,6 +74,7 @@ impl ActiveDrill {
         match self.0.kind {
             DrillKind::Gridshot(_) => Tag::Gridshot,
             DrillKind::MicroCorrection(_) => Tag::Micro,
+            DrillKind::WideSwing(_) => Tag::Peek,
             DrillKind::CounterStrafe(_) => Tag::Strafe,
             DrillKind::Timed(_) => Tag::Timed,
         }
@@ -144,6 +147,7 @@ impl Plugin for DrillPlugin {
                     (
                         gridshot::spawn.run_if(drill_is(Tag::Gridshot)),
                         micro::spawn.run_if(drill_is(Tag::Micro)),
+                        peek::spawn.run_if(drill_is(Tag::Peek)),
                         strafe::spawn.run_if(drill_is(Tag::Strafe)),
                         timed::spawn.run_if(drill_is(Tag::Timed)),
                     ),
@@ -175,6 +179,7 @@ impl Plugin for DrillPlugin {
                     (
                         gridshot::react.run_if(drill_is(Tag::Gridshot)),
                         micro::react.run_if(drill_is(Tag::Micro)),
+                        peek::react.run_if(drill_is(Tag::Peek)),
                         strafe::react.run_if(drill_is(Tag::Strafe)),
                         (timed::react, timed::tick).chain().run_if(drill_is(Tag::Timed)),
                         tick_clock,
@@ -191,6 +196,7 @@ impl Plugin for DrillPlugin {
                     sim::snapshot,
                     (
                         recoil::decay,
+                        peek::step.run_if(drill_is(Tag::Peek)),
                         strafe::step.run_if(drill_is(Tag::Strafe)),
                     ),
                 )

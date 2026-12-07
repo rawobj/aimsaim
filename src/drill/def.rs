@@ -42,6 +42,10 @@ fn default_reaction_ref() -> f32 {
     450.0
 }
 
+fn default_bot_accel() -> f32 {
+    30.0
+}
+
 fn default_damage() -> Damage {
     Damage { head: 160.0, body: 40.0 }
 }
@@ -99,6 +103,7 @@ impl Weapon {
 pub enum DrillKind {
     Gridshot(GridshotDef),
     MicroCorrection(MicroDef),
+    WideSwing(PeekDef),
     CounterStrafe(StrafeDef),
     Timed(TimedDef),
 }
@@ -133,6 +138,27 @@ pub struct MicroDef {
     pub step_from: StepFrom,
     pub x_range: (f32, f32),
     pub y_range: (f32, f32),
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct PeekDef {
+    pub cover_z: f32,
+    pub bot_z: f32,
+    /// Where the bot waits, measured behind the corner.
+    pub start_offset: f32,
+    pub run_speed: f32,
+    /// Acceleration and braking (m/s²): bots ramp up and stop like a player,
+    /// and a jiggle has to brake before it can reverse.
+    #[serde(default = "default_bot_accel")]
+    pub accel: f32,
+    pub jiggle_exposure: f32,
+    pub wide_exposure: f32,
+    pub jiggle_chance: f32,
+    pub crouch_delay_ms: f32,
+    /// Time a wide-swinging bot stays out before retreating (a lost duel).
+    pub hold_s: f32,
+    pub gap_s: (f32, f32),
+    pub hp: f32,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -199,7 +225,7 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
         let (drills, errors) = load_all(&dir);
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(drills.len(), 6);
+        assert_eq!(drills.len(), 7);
         assert!(matches!(drills[0].kind, DrillKind::Gridshot(_)));
     }
 
@@ -210,12 +236,13 @@ mod tests {
         use crate::scoring::rating::{Rank, Tier, rating};
         // (kills, accuracy, avg time-to-kill ms) for average, good, pro players.
         // Same order as the files in assets/drills.
-        let profiles: [[(u32, f32, f32); 3]; 6] = [
+        let profiles: [[(u32, f32, f32); 3]; 7] = [
             [(90, 0.85, 667.0), (130, 0.90, 460.0), (200, 0.95, 300.0)],
             [(55, 0.70, 1090.0), (85, 0.82, 700.0), (135, 0.92, 440.0)],
             [(80, 0.80, 750.0), (120, 0.88, 500.0), (180, 0.95, 333.0)],
             [(70, 0.85, 857.0), (100, 0.90, 600.0), (150, 0.95, 400.0)],
             [(40, 0.55, 750.0), (60, 0.65, 560.0), (90, 0.85, 450.0)],
+            [(20, 0.60, 380.0), (28, 0.75, 300.0), (36, 0.90, 230.0)],
             [(18, 0.60, 450.0), (25, 0.75, 350.0), (32, 0.90, 260.0)],
         ];
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/drills");
@@ -239,6 +266,7 @@ mod tests {
             let z = match &d.kind {
                 DrillKind::Gridshot(g) => g.z - g.radius,
                 DrillKind::MicroCorrection(m) => m.z - m.radius,
+                DrillKind::WideSwing(p) => p.bot_z - 0.3,
                 DrillKind::CounterStrafe(s) => s.bot_z - 0.3,
                 DrillKind::Timed(t) => t.z - t.radius,
             };
