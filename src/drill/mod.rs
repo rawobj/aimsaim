@@ -9,6 +9,7 @@ pub mod recoil;
 pub mod sim;
 pub mod strafe;
 pub mod timed;
+pub mod longrange;
 
 use bevy::{asset::io::file::FileAssetReader, prelude::*, window::PrimaryWindow};
 
@@ -69,6 +70,7 @@ pub enum Tag {
     Strafe,
     Burst,
     Timed,
+    Long,
 }
 
 impl ActiveDrill {
@@ -80,6 +82,7 @@ impl ActiveDrill {
             DrillKind::CounterStrafe(_) => Tag::Strafe,
             DrillKind::BurstReset(_) => Tag::Burst,
             DrillKind::Timed(_) => Tag::Timed,
+            DrillKind::LongRange(_) => Tag::Long,
         }
     }
 }
@@ -154,6 +157,7 @@ impl Plugin for DrillPlugin {
                         strafe::spawn.run_if(drill_is(Tag::Strafe)),
                         burst::spawn.run_if(drill_is(Tag::Burst)),
                         timed::spawn.run_if(drill_is(Tag::Timed)),
+                        longrange::spawn.run_if(drill_is(Tag::Long)),
                     ),
                 )
                     .chain(),
@@ -187,6 +191,7 @@ impl Plugin for DrillPlugin {
                         strafe::react.run_if(drill_is(Tag::Strafe)),
                         burst::react.run_if(drill_is(Tag::Burst)),
                         (timed::react, timed::tick).chain().run_if(drill_is(Tag::Timed)),
+                        longrange::react.run_if(drill_is(Tag::Long)),
                         tick_clock,
                     )
                         .in_set(Frame::React),
@@ -203,6 +208,7 @@ impl Plugin for DrillPlugin {
                         recoil::decay,
                         peek::step.run_if(drill_is(Tag::Peek)),
                         strafe::step.run_if(drill_is(Tag::Strafe)),
+                        longrange::step.run_if(drill_is(Tag::Long)),
                     ),
                 )
                     .chain()
