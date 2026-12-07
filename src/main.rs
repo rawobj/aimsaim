@@ -6,6 +6,7 @@ mod scoring;
 mod settings;
 mod state;
 mod storage;
+mod ui;
 
 use bevy::{prelude::*, window::PresentMode};
 
@@ -32,6 +33,7 @@ fn main() {
             drill::DrillPlugin,
             scoring::ScoringPlugin,
             fx::FxPlugin,
+            ui::UiPlugin,
         ))
         .add_systems(Update, toggle_fullscreen)
         .run();
