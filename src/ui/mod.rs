@@ -4,6 +4,7 @@ mod menu;
 mod pause;
 mod results;
 mod settings_panel;
+mod shot_inset;
 pub mod widgets;
 
 use bevy::{
@@ -88,7 +89,7 @@ impl Plugin for UiPlugin {
         })
         .insert_resource(UiSounds { hover: assets.load("sounds/ui_hover.wav"), click: assets.load("sounds/ui_click.wav") })
         .add_plugins(FrameTimeDiagnosticsPlugin::default())
-        .add_plugins((widgets::plugin, menu::plugin, settings_panel::plugin, crosshair_page::plugin, pause::plugin, results::plugin, hud::plugin))
+        .add_plugins((widgets::plugin, menu::plugin, settings_panel::plugin, crosshair_page::plugin, pause::plugin, results::plugin, hud::plugin, shot_inset::plugin))
         .add_observer(click_sound)
         .add_systems(Update, hover_sound);
     }
